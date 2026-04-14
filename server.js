@@ -9,7 +9,7 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-const users = []; ///// in-memory storage for simplicity.
+const users = []; /////simple in-memory storage
 
 ///// Groq API integration for /ask endpoint
 
@@ -30,7 +30,7 @@ const askGroq = async (question) => {
   const data = await response.json();
 
   if (!response.ok) {
-    const err = new Error(data?.error?.message || "Groq API se answer nahi aaya");
+    const err = new Error(data?.error?.message || "API se answer nahi aaya");
     err.isAiError = true;
     err.details = data;
     throw err;
@@ -54,7 +54,7 @@ const verifyToken = (req, res, next) => {
   const token = authHeader?.split(" ")[1];
 
   if (!token) {
-    return res.status(401).json({ error: "No token" });
+    return res.status(401).json({ message : "No token provided" });
   }
 
   try {
@@ -76,14 +76,13 @@ app.post("/auth/register", async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
+      return res.status(400).json({ error: "Please enter Email and password" });
     }
-
     const normalizedEmail = String(email).trim().toLowerCase();
 
     const existingUser = users.find((user) => user.email === normalizedEmail);
     if (existingUser) {
-      return res.status(400).json({ error: "User already exists" });
+      return res.status(400).json({ message : "User already exists" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -113,19 +112,19 @@ app.post("/auth/login", async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: "Email and password are required" });
+      return res.status(400).json({ message: "Email and password are required" });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const user = users.find((item) => item.email === normalizedEmail);
 
     if (!user) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ message: "User not found" });
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ message: "Wrong passwords" });
     }
 
     const token = jwt.sign(
@@ -136,7 +135,7 @@ app.post("/auth/login", async (req, res) => {
 
     return res.json({ token });
   } catch (error) {
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ message: "Internal server - Login error" });
   }
 });
 
